@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 from unittest.mock import Mock, patch
 
-from openneuro_nvd.openneuro_client import (
+from openneuro_crawl.openneuro_client import (
     OpenNeuroClient,
     DatasetInfo,
     DatasetSnapshot,

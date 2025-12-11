@@ -12,7 +12,7 @@ Example usage:
 """
 
 import sys
-from openneuro_nvd.openneuro_client import OpenNeuroClient
+from openneuro_crawl.openneuro_client import OpenNeuroClient
 
 
 def test_file_discovery(dataset_id='ds004731', verbose=False):

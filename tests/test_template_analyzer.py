@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 import json
 
-from openneuro_nvd.template_analyzer import TemplateAnalyzer, TemplateRequirements
+from openneuro_crawl.template_analyzer import TemplateAnalyzer, TemplateRequirements
 
 
 class TestTemplateAnalyzer:

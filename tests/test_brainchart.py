@@ -2,7 +2,7 @@
 
 import pytest
 
-from openneuro_nvd.brainchart import (
+from openneuro_crawl.brainchart import (
     AsegStatsParser,
     ParticipantsTsvParser,
     calculate_age_days,

@@ -4,8 +4,8 @@ Example script demonstrating programmatic usage of the OpenNeuro Niivue generato
 """
 
 from pathlib import Path
-from openneuro_nvd.niivue_generator import NiivueGenerator
-from openneuro_nvd.template_analyzer import TemplateAnalyzer
+from openneuro_crawl.niivue_generator import NiivueGenerator
+from openneuro_crawl.template_analyzer import TemplateAnalyzer
 
 
 def main():

@@ -2,7 +2,7 @@
 
 import pytest
 
-from openneuro_nvd.openneuro_fs import DatasetResult, DatasetError
+from openneuro_crawl.openneuro_fs import DatasetResult, DatasetError
 
 
 class TestDatasetResult:
@@ -55,35 +55,35 @@ class TestOpenNeuroFSDiscovery:
 
     def test_default_derivatives_path(self):
         """Test default derivatives path."""
-        from openneuro_nvd.openneuro_fs import OpenNeuroFSDiscovery
+        from openneuro_crawl.openneuro_fs import OpenNeuroFSDiscovery
         discovery = OpenNeuroFSDiscovery()
         assert discovery.derivatives_path == "derivatives/freesurfer"
 
     def test_custom_derivatives_path(self):
         """Test custom derivatives path."""
-        from openneuro_nvd.openneuro_fs import OpenNeuroFSDiscovery
+        from openneuro_crawl.openneuro_fs import OpenNeuroFSDiscovery
         discovery = OpenNeuroFSDiscovery(derivatives_path="derivatives/freesurfer-7.3.2")
         assert discovery.derivatives_path == "derivatives/freesurfer-7.3.2"
 
     def test_retry_settings(self):
         """Test retry configuration."""
-        from openneuro_nvd.openneuro_fs import OpenNeuroFSDiscovery
+        from openneuro_crawl.openneuro_fs import OpenNeuroFSDiscovery
         discovery = OpenNeuroFSDiscovery(max_retries=5, retry_delay=10.0)
         assert discovery.max_retries == 5
         assert discovery.retry_delay == 10.0
 
     def test_verbose_setting(self):
         """Test verbose setting."""
-        from openneuro_nvd.openneuro_fs import OpenNeuroFSDiscovery
+        from openneuro_crawl.openneuro_fs import OpenNeuroFSDiscovery
         discovery = OpenNeuroFSDiscovery(verbose=True)
         assert discovery.verbose is True
 
     def test_openneuro_base_url(self):
         """Test OpenNeuro base URL constant."""
-        from openneuro_nvd.openneuro_fs import OpenNeuroFSDiscovery
+        from openneuro_crawl.openneuro_fs import OpenNeuroFSDiscovery
         assert OpenNeuroFSDiscovery.OPENNEURO_BASE_URL == "https://openneuro.org/datasets"
 
     def test_graphql_endpoint(self):
         """Test GraphQL endpoint constant."""
-        from openneuro_nvd.openneuro_fs import OpenNeuroFSDiscovery
+        from openneuro_crawl.openneuro_fs import OpenNeuroFSDiscovery
         assert OpenNeuroFSDiscovery.GRAPHQL_ENDPOINT == "https://openneuro.org/crn/graphql"

@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import json
 
-from openneuro_nvd.utils import (
+from openneuro_crawl.utils import (
     load_json_file,
     save_json_file,
     extract_jinja2_variables,

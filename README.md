@@ -21,12 +21,12 @@ A collection of Python command-line tools to crawl neuroimaging datasets hosted 
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/openneuro-nvd.git
-cd openneuro-nvd
+git clone https://github.com/yourusername/openneuro-crawl.git
+cd openneuro-crawl
 
 # Create and activate conda environment
-conda create -n openneuro-nvd python=3.11
-conda activate openneuro-nvd
+conda create -n openneuro-crawl python=3.11
+conda activate openneuro-crawl
 
 # Install the package
 pip install -e .
@@ -36,8 +36,8 @@ pip install -e .
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/openneuro-nvd.git
-cd openneuro-nvd
+git clone https://github.com/yourusername/openneuro-crawl.git
+cd openneuro-crawl
 
 # Create and activate virtual environment
 python -m venv venv
@@ -375,7 +375,7 @@ openneuro-nvd ds004731 \
 ### Running Tests
 
 ```bash
-conda activate openneuro-nvd
+conda activate openneuro-crawl
 pip install pytest
 python -m pytest tests/ -v
 ```
@@ -384,7 +384,7 @@ python -m pytest tests/ -v
 
 ```
 openneuro-crawl/
-├── openneuro_nvd/
+├── openneuro_crawl/
 │   ├── __init__.py
 │   ├── openneuro_fs.py      # FreeSurfer dataset discovery
 │   ├── openneuro_fs_cli.py  # FreeSurfer discovery CLI
