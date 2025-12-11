@@ -1,16 +1,13 @@
-# OpenNeuro Niivue Document Generator
+# OpenNeuro Crawl
 
-A Python command-line tool that generates [Niivue](https://github.com/niivue/niivue) visualization documents (`.nvd` files) for neuroimaging datasets hosted on [OpenNeuro](https://openneuro.org).
+A collection of Python command-line tools to crawl neuroimaging datasets hosted on [OpenNeuro](https://openneuro.org).
 
-## Features
+## Tools
 
-- **Flexible Templates**: Use Jinja2 templates to customize generated documents
-- **Smart Data Fetching**: Automatically queries only required data from OpenNeuro's GraphQL API
-- **Subject Discovery**: Auto-discover subjects and sessions from dataset structure
-- **Parallel Processing**: Generate documents for multiple subjects in parallel
-- **Caching**: Cache API responses to avoid redundant queries
-- **Validation**: Validate templates before generation
-- **Skip Missing Files**: Optionally skip subjects with missing required files
+| Tool | Description |
+|------|-------------|
+| `openneuro-nvd` | Generate [Niivue](https://github.com/niivue/niivue) visualization documents (`.nvd` files) |
+| `openneuro-brainchart` | Generate CSV files compatible with [BrainChart](https://brainchart.shinyapps.io/brainchart/) |
 
 ## Requirements
 
@@ -19,44 +16,32 @@ A Python command-line tool that generates [Niivue](https://github.com/niivue/nii
 
 ## Installation
 
-### Option 1: Using Conda (Recommended)
+### Using Conda (Recommended)
 
 ```bash
 # Clone the repository
 git clone https://github.com/yourusername/openneuro-nvd.git
 cd openneuro-nvd
 
-# Create a new conda environment with Python 3.10
-conda create -n openneuro-nvd python=3.10
-
-# Activate the environment
+# Create and activate conda environment
+conda create -n openneuro-nvd python=3.11
 conda activate openneuro-nvd
-
-# Install dependencies
-pip install -r requirements.txt
 
 # Install the package
 pip install -e .
 ```
 
-### Option 2: Using venv
+### Using venv
 
 ```bash
 # Clone the repository
 git clone https://github.com/yourusername/openneuro-nvd.git
 cd openneuro-nvd
 
-# Create a virtual environment
+# Create and activate virtual environment
 python -m venv venv
-
-# Activate the environment (Linux/macOS)
-source venv/bin/activate
-
-# Activate the environment (Windows)
-# venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
+source venv/bin/activate  # Linux/macOS
+# venv\Scripts\activate   # Windows
 
 # Install the package
 pip install -e .
@@ -64,71 +49,169 @@ pip install -e .
 
 ### Verify Installation
 
-After installation, verify the tool is working:
-
 ```bash
 openneuro-nvd --help
+openneuro-brainchart --help
 ```
 
-## Quick Start
+---
 
-### Basic Usage
+## openneuro-brainchart
 
-Generate Niivue documents for all subjects in a dataset:
+Generate CSV files compatible with the [BrainChart](https://brainchart.shinyapps.io/brainchart/) web application by extracting volumetric brain measurements from FreeSurfer's `aseg.stats` files.
+
+### Quick Start
 
 ```bash
+# Basic usage
+openneuro-brainchart ds004731 --output brainchart.csv
+
+# With FreeSurfer version and country
+openneuro-brainchart ds004731 --output brainchart.csv \
+    --fs-version FS6_T1 \
+    --country USA
+
+# Multi-session dataset
+openneuro-brainchart ds004731 --output brainchart.csv \
+    --session-map ses-baseline=1 \
+    --session-map ses-followup=2
+```
+
+### Command-Line Options
+
+```
+openneuro-brainchart DATASET_ID [OPTIONS]
+
+Arguments:
+  DATASET_ID              OpenNeuro dataset identifier (e.g., ds004731)
+
+Options:
+  -o, --output PATH       Output CSV file path [required]
+  --fs-version CHOICE     FreeSurfer version used (default: NA)
+                          Choices: FS6_T1, FS6_T1T2, Custom, FS53,
+                          Custom_T1T2, FSInfant, NA
+  --country TEXT          Country code (default: NA)
+  --dx TEXT               Diagnosis value for all subjects (default: CN)
+  --dx-column TEXT        Column name in participants.tsv for diagnosis
+                          (mutually exclusive with --dx)
+  --derivatives-path TEXT Path to FreeSurfer derivatives (default:
+                          derivatives/freesurfer)
+  --session-map TEXT      Map session IDs to numbers (e.g., ses-baseline=1)
+                          Can be repeated for multiple sessions
+  --cache-dir PATH        Cache directory for GraphQL responses
+  -v, --verbose           Enable verbose output
+  --help                  Show this message and exit
+```
+
+### Output CSV Format
+
+The generated CSV has these columns (required by BrainChart):
+
+| Column | Description |
+|--------|-------------|
+| `participant` | Subject ID from BIDS (e.g., "sub-01") |
+| `Age` | Age in years from participants.tsv |
+| `age_days` | Post-conception days: `(Age * 365.245) + 280` |
+| `sex` | "Male" or "Female" (normalized from participants.tsv) |
+| `study` | Dataset ID (e.g., "ds004731") |
+| `fs_version` | FreeSurfer version from `--fs-version` |
+| `country` | Country code from `--country` |
+| `run` | Run number from BIDS filename (default: 1) |
+| `session` | Numeric session from `--session-map` (default: 1) |
+| `dx` | Diagnosis from `--dx` or `--dx-column` |
+| `GMV` | Total cortical gray matter volume |
+| `WMV` | Total cerebral white matter volume |
+| `sGMV` | Subcortical gray matter volume |
+| `Ventricles` | Volume of ventricles and choroid plexus |
+
+### Data Sources
+
+- **participants.tsv**: Age, sex, and optionally diagnosis
+- **aseg.stats**: Volumetric measurements (located at `{derivatives-path}/{subject}/stats/aseg.stats`)
+
+### Examples
+
+```bash
+# Use diagnosis from participants.tsv column named "group"
+openneuro-brainchart ds004731 --output brainchart.csv --dx-column group
+
+# Custom derivatives path
+openneuro-brainchart ds004731 --output brainchart.csv \
+    --derivatives-path derivatives/freesurfer-7.3.2
+
+# With caching for faster subsequent runs
+openneuro-brainchart ds004731 --output brainchart.csv \
+    --cache-dir ./cache --verbose
+```
+
+### Error Handling
+
+The tool will **fail** (not skip) if:
+- A subject in participants.tsv is missing an `aseg.stats` file
+- A subject is missing required fields (age, sex) in participants.tsv
+- Sex value cannot be normalized to Male/Female
+- Multi-session datasets are missing `--session-map` entries
+
+---
+
+## openneuro-nvd
+
+Generate [Niivue](https://github.com/niivue/niivue) visualization documents (`.nvd` files) for neuroimaging datasets.
+
+### Features
+
+- **Flexible Templates**: Use Jinja2 templates to customize generated documents
+- **Smart Data Fetching**: Automatically queries only required data from OpenNeuro's GraphQL API
+- **Subject Discovery**: Auto-discover subjects and sessions from dataset structure
+- **Parallel Processing**: Generate documents for multiple subjects in parallel
+- **Caching**: Cache API responses to avoid redundant queries
+- **Validation**: Validate templates before generation
+
+### Quick Start
+
+```bash
+# Generate documents for all subjects
 openneuro-nvd ds004731 \
     --template templates/freesurfer.json \
     --output ./output
-```
 
-This will generate `.nvd` (Niivue document) files, one per subject (e.g., `sub-01.nvd`, `sub-02.nvd`).
-
-### With Specific Options
-
-```bash
+# With specific options
 openneuro-nvd ds004731 \
     --template templates/freesurfer.json \
     --output ./output \
-    --subjects sub-SM08 \
-    --subjects sub-SM08 \
+    --subjects sub-01 \
+    --subjects sub-02 \
     --parallel 4 \
     --skip-missing \
     --verbose \
     --cache-dir ./cache
 ```
 
-## Command-Line Options
+### Command-Line Options
 
 ```
 openneuro-nvd DATASET_ID [OPTIONS]
 
 Arguments:
-  DATASET_ID          OpenNeuro dataset identifier (e.g., ds004731)
+  DATASET_ID              OpenNeuro dataset identifier (e.g., ds004731)
 
 Options:
-  -t, --template PATH       Path to JSON/Jinja2 template file [required]
-  -o, --output PATH         Output directory for generated documents [required]
-  -s, --subjects TEXT       Specific subjects to process (repeat flag for multiple subjects)
-  --skip-missing           Skip subjects missing required files
-  -p, --parallel INTEGER    Number of parallel workers (default: 1)
-  --verbose                Enable verbose output (shows file discovery progress)
-  --cache-dir PATH         Cache directory for GraphQL responses
-  --validate-template      Validate template without generating
-  --help                   Show this message and exit
-
-Note: File discovery uses recursive GraphQL queries which can take several minutes
-for large datasets on the first run. Results are cached for faster subsequent runs.
+  -t, --template PATH     Path to JSON/Jinja2 template file [required]
+  -o, --output PATH       Output directory for generated documents [required]
+  -s, --subjects TEXT     Specific subjects to process (repeat for multiple)
+  --skip-missing          Skip subjects missing required files
+  -p, --parallel INTEGER  Number of parallel workers (default: 1)
+  --verbose               Enable verbose output
+  --cache-dir PATH        Cache directory for GraphQL responses
+  --validate-template     Validate template without generating
+  --help                  Show this message and exit
 ```
 
-## Templates
+### Templates
 
-Templates are JSON files with Jinja2 syntax that define how Niivue documents should be generated. They consist of two parts:
+Templates are JSON files with Jinja2 syntax that define how Niivue documents should be generated.
 
-1. **Configuration** (`_config` section): Defines discovery rules and file requirements
-2. **Document Template**: Defines the Niivue document structure
-
-### Template Structure
+#### Template Structure
 
 ```json
 {
@@ -157,13 +240,11 @@ Templates are JSON files with Jinja2 syntax that define how Niivue documents sho
 }
 ```
 
-### Template Variables
-
-The following variables are available in templates:
+#### Template Variables
 
 | Variable | Type | Description |
 |----------|------|-------------|
-| `dataset_id` | string | Dataset identifier (e.g., "ds004230") |
+| `dataset_id` | string | Dataset identifier (e.g., "ds004731") |
 | `version` | string | Dataset version tag (latest snapshot) |
 | `subject_id` | string | Subject identifier (e.g., "sub-01") |
 | `session_id` | string | Session identifier (e.g., "ses-01"), if applicable |
@@ -173,46 +254,7 @@ The following variables are available in templates:
 | `files_by_name` | object | Dictionary mapping filename to file object |
 | `readme` | string | Dataset README content |
 
-### Configuration Options
-
-#### Discovery
-
-- `base_path`: Base directory path within the dataset (e.g., "derivatives/freesurfer")
-- `subject_pattern`: Pattern for subject directories (e.g., "sub-*")
-- `session_pattern`: Pattern for session directories (e.g., "ses-*")
-
-#### Requirements
-
-- `required_files`: List of file paths that must exist (relative to subject directory)
-- `optional_files`: List of file paths that may exist
-
-### Example Templates
-
-#### Minimal Template
-
-```json
-{
-  "_config": {
-    "name": "Minimal Example",
-    "discovery": {
-      "subject_pattern": "sub-*"
-    }
-  },
-  "title": "{{ dataset_id }} - {{ subject_id }}",
-  "imageOptionsArray": [
-    {% for file in files %}
-    {
-      "name": "{{ file.filename }}",
-      "url": "{{ file.url }}",
-      "colormap": "gray",
-      "opacity": 1.0
-    }{% if not loop.last %},{% endif %}
-    {% endfor %}
-  ]
-}
-```
-
-#### FreeSurfer Template
+#### Example: FreeSurfer Template
 
 ```json
 {
@@ -247,9 +289,7 @@ The following variables are available in templates:
 }
 ```
 
-## Validating Templates
-
-Before generating documents, you can validate your template:
+### Validating Templates
 
 ```bash
 openneuro-nvd ds004731 \
@@ -258,8 +298,40 @@ openneuro-nvd ds004731 \
     --validate-template
 ```
 
-This will show:
-- Template name and configuration
-- Required and optional files
-- Variables used
-- Data requirements
+---
+
+## Development
+
+### Running Tests
+
+```bash
+conda activate openneuro-nvd
+pip install pytest
+python -m pytest tests/ -v
+```
+
+### Project Structure
+
+```
+openneuro-nvd/
+├── openneuro_nvd/
+│   ├── __init__.py
+│   ├── brainchart.py        # BrainChart CSV generator
+│   ├── brainchart_cli.py    # BrainChart CLI
+│   ├── cli.py               # Niivue CLI
+│   ├── niivue_generator.py  # Niivue document generator
+│   ├── openneuro_client.py  # GraphQL API client
+│   ├── template_analyzer.py # Template validation
+│   └── utils.py             # Utility functions
+├── tests/
+│   ├── test_brainchart.py
+│   ├── test_utils.py
+│   └── ...
+├── templates/               # Example templates
+├── setup.py
+└── README.md
+```
+
+## License
+
+MIT License
