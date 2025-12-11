@@ -1,0 +1,37 @@
+{
+  "_config": {
+    "name": "FreeSurfer Derivatives",
+    "discovery": {
+      "base_path": "derivatives/freesurfer",
+      "subject_pattern": "sub-*"
+    },
+    "requirements": {
+      "required_files": [
+        "mri/orig.mgz",
+        "mri/aseg.mgz"
+      ]
+    }
+  },
+
+  "title": "{{ dataset.name }} v{{ version }} - {{ subject_id }} (FreeSurfer Derivatives)",
+
+  "imageOptionsArray": [
+    {% if files_by_name.get('orig.mgz') %}
+    {
+      "name": "{{ files_by_name['orig.mgz'].filename }}",
+      "url": "{{ files_by_name['orig.mgz'].url }}",
+      "colormap": "gray",
+      "opacity": 1.0
+    }{% if files_by_name.get('aseg.mgz') %},{% endif %}
+    {% endif %}
+
+    {% if files_by_name.get('aseg.mgz') %}
+    {
+      "name": "{{ files_by_name['aseg.mgz'].filename }}",
+      "url": "{{ files_by_name['aseg.mgz'].url }}",
+      "colormap": "freesurfer",
+      "opacity": 0.7
+    }
+    {% endif %}
+  ]
+}
