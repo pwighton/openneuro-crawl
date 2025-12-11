@@ -6,8 +6,9 @@ A collection of Python command-line tools to crawl neuroimaging datasets hosted 
 
 | Tool | Description |
 |------|-------------|
-| `openneuro-nvd` | Generate [Niivue](https://github.com/niivue/niivue) visualization documents (`.nvd` files) |
+| `openneuro-fs` | Discover datasets with FreeSurfer derivatives |
 | `openneuro-brainchart` | Generate CSV files compatible with [BrainChart](https://brainchart.shinyapps.io/brainchart/) |
+| `openneuro-nvd` | Generate [Niivue](https://github.com/niivue/niivue) visualization documents (`.nvd` files) |
 
 ## Requirements
 
@@ -50,9 +51,78 @@ pip install -e .
 ### Verify Installation
 
 ```bash
-openneuro-nvd --help
+openneuro-fs --help
 openneuro-brainchart --help
+openneuro-nvd --help
 ```
+
+---
+
+## openneuro-fs
+
+Discover OpenNeuro datasets that contain FreeSurfer derivatives.
+
+This tool iterates through all datasets on OpenNeuro, checking for the existence of a FreeSurfer derivatives directory. Results are written incrementally to a CSV file, so partial results are saved even if the tool is interrupted.
+
+### Quick Start
+
+```bash
+# Basic usage - this will take a while (thousands of datasets)
+openneuro-fs --output freesurfer_datasets.csv
+
+# With verbose output showing detailed progress
+openneuro-fs --output freesurfer_datasets.csv --verbose
+```
+
+### Command-Line Options
+
+```
+openneuro-fs [OPTIONS]
+
+Options:
+  -o, --output PATH        Output CSV file path [required]
+  --error-log PATH         Error log file path (default: <output>.errors.log)
+  --derivatives-path TEXT  Path to FreeSurfer derivatives within datasets
+                           (default: derivatives/freesurfer)
+  --max-retries INTEGER    Maximum retries for failed requests (default: 3)
+  --retry-delay FLOAT      Delay in seconds between retries (default: 5.0)
+  -v, --verbose            Enable verbose output
+  --help                   Show this message and exit
+```
+
+### Output CSV Format
+
+| Column | Description |
+|--------|-------------|
+| `dataset_id` | OpenNeuro dataset identifier (e.g., "ds004731") |
+| `name` | Dataset name |
+| `url` | URL to the dataset on OpenNeuro |
+| `num_participants` | Number of participants with FreeSurfer data |
+| `num_sessions` | Number of sessions (1 for single-session datasets) |
+
+### Examples
+
+```bash
+# Look for a different derivatives path
+openneuro-fs --output freesurfer_datasets.csv \
+    --derivatives-path derivatives/freesurfer-7.3.2
+
+# Custom error log location
+openneuro-fs --output freesurfer_datasets.csv \
+    --error-log my_errors.log
+
+# Increase retries for unreliable connections
+openneuro-fs --output freesurfer_datasets.csv \
+    --max-retries 5 --retry-delay 10
+```
+
+### Notes
+
+- This tool queries all datasets on OpenNeuro (thousands), so it may take several hours to complete
+- Results are written incrementally to the CSV file as datasets are discovered
+- Errors are logged to a separate file (default: `<output>.errors.log`)
+- The tool can be safely interrupted with Ctrl+C; partial results will be preserved
+- Failed requests are automatically retried before being logged as errors
 
 ---
 
@@ -313,9 +383,11 @@ python -m pytest tests/ -v
 ### Project Structure
 
 ```
-openneuro-nvd/
+openneuro-crawl/
 ├── openneuro_nvd/
 │   ├── __init__.py
+│   ├── openneuro_fs.py      # FreeSurfer dataset discovery
+│   ├── openneuro_fs_cli.py  # FreeSurfer discovery CLI
 │   ├── brainchart.py        # BrainChart CSV generator
 │   ├── brainchart_cli.py    # BrainChart CLI
 │   ├── cli.py               # Niivue CLI
@@ -324,6 +396,7 @@ openneuro-nvd/
 │   ├── template_analyzer.py # Template validation
 │   └── utils.py             # Utility functions
 ├── tests/
+│   ├── test_openneuro_fs.py
 │   ├── test_brainchart.py
 │   ├── test_utils.py
 │   └── ...

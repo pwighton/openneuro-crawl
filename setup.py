@@ -35,6 +35,7 @@ setup(
         "console_scripts": [
             "openneuro-nvd=openneuro_nvd.cli:main",
             "openneuro-brainchart=openneuro_nvd.brainchart_cli:main",
+            "openneuro-fs=openneuro_nvd.openneuro_fs_cli:main",
         ],
     },
 )
